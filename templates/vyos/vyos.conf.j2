@@ -1,0 +1,26 @@
+#!/bin/vbash
+source /opt/vyatta/etc/functions/script-template
+configure
+set interfaces loopback lo address '{{ loopback_ip }}/32'
+set interfaces ethernet eth1 address '{{ eth1_ip }}/30'
+{% if eth2_ip is defined %}
+set interfaces ethernet eth2 address '{{ eth2_ip }}/30'
+{% endif %}
+set protocols ospf parameters router-id '{{ loopback_ip }}'
+set protocols ospf area 0 network '{{ loopback_ip }}/32'
+set protocols ospf area 0 network '{{ eth1_network }}/30'
+set protocols ospf interface eth1 network point-to-point
+{% if eth2_ip is defined %}
+set protocols ospf area 0 network '{{ eth2_network }}/30'
+set protocols ospf interface eth2 network point-to-point
+{% endif %}
+{% if bgp_asn is defined %}
+set protocols bgp system-as '{{ bgp_asn }}'
+set protocols bgp parameters router-id '{{ loopback_ip }}'
+set protocols bgp neighbor {{ bgp_peer_ip }} remote-as '{{ bgp_peer_asn }}'
+set protocols bgp neighbor {{ bgp_peer_ip }} address-family ipv4-unicast
+set protocols bgp address-family ipv4-unicast network '{{ loopback_ip }}/32'
+{% endif %}
+commit
+save
+exit

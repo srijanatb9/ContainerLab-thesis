@@ -1,0 +1,16 @@
+---
+inventory:
+  plugin: SimpleInventory
+  options:
+    host_file: "nornir/inventory/hosts.yml"
+    group_file: "nornir/inventory/groups.yml"
+    defaults_file: "nornir/inventory/defaults.yml"
+
+runner:
+  plugin: threaded
+  options:
+    num_workers: 5
+
+logging:
+  enabled: true
+  level: WARNING

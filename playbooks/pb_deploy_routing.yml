@@ -1,0 +1,17 @@
+---
+- name: Deploy routing config to VyOS nodes
+  hosts: linux
+  gather_facts: false
+
+  tasks:
+    - name: Copy VyOS config into container
+      ansible.builtin.command:
+        cmd: "docker cp /tmp/network-lab-configs/{{ inventory_hostname }}.conf {{ inventory_hostname }}:/tmp/vyos.conf"
+      delegate_to: localhost
+      when: inventory_hostname in ['clab-network-lab-r3', 'clab-network-lab-r5']
+
+    - name: Apply VyOS config
+      ansible.builtin.command:
+        cmd: "docker exec {{ inventory_hostname }} vbash /tmp/vyos.conf"
+      delegate_to: localhost
+      when: inventory_hostname in ['clab-network-lab-r3', 'clab-network-lab-r5']

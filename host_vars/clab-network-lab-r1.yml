@@ -1,0 +1,10 @@
+loopback_ip: "10.0.0.1"
+eth1_ip: "10.1.1.1"
+eth1_network: "10.1.1.0"
+eth2_ip: "10.1.2.1"
+eth2_network: "10.1.2.0"
+bgp_asn: 65000
+bgp_peer1_ip: "10.1.1.2"
+bgp_peer2_ip: "10.1.2.2"
+bgp_peer1_asn: 65001
+bgp_peer2_asn: 65002

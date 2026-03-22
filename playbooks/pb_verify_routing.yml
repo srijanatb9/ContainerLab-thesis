@@ -1,0 +1,189 @@
+---
+# Verifies that OSPF and BGP are fully converged across all lab nodes.
+# Uses docker exec so no SSH setup is required.
+# Run: ansible-playbook playbooks/pb_verify_routing.yml
+
+- name: Verify routing on Linux nodes (FRR / VyOS)
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    frr_nodes:  ['clab-network-lab-r2', 'clab-network-lab-r4']
+    bgp_nodes:  ['clab-network-lab-r2', 'clab-network-lab-r3']
+    all_nodes:  ['clab-network-lab-r2', 'clab-network-lab-r3',
+                 'clab-network-lab-r4', 'clab-network-lab-r5']
+    # All loopback IPs that must be reachable across the network
+    expected_loopbacks:
+      - "10.0.0.1/32"
+      - "10.0.0.2/32"
+      - "10.0.0.3/32"
+
+  tasks:
+    # ------------------------------------------------------------------
+    # OSPF — check Full adjacency on every node
+    # ------------------------------------------------------------------
+    - name: Get OSPF neighbors from all Linux/VyOS nodes
+      ansible.builtin.command:
+        cmd: "docker exec {{ item }} vtysh -c 'show ip ospf neighbor'"
+      loop: "{{ all_nodes }}"
+      register: ospf_results
+      changed_when: false
+
+    - name: Assert OSPF neighbor is Full on every node
+      ansible.builtin.assert:
+        that:
+          - "'Full' in item.stdout"
+        fail_msg: >
+          {{ item.item }}: No OSPF neighbor in Full state.
+          Output: {{ item.stdout | truncate(200) }}
+        success_msg: "{{ item.item }}: OSPF Full ✓"
+      loop: "{{ ospf_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # ------------------------------------------------------------------
+    # BGP — check Established sessions on BGP-enabled nodes
+    # ------------------------------------------------------------------
+    - name: Get BGP summary from BGP-enabled nodes
+      ansible.builtin.command:
+        cmd: "docker exec {{ item }} vtysh -c 'show ip bgp summary'"
+      loop: "{{ bgp_nodes }}"
+      register: bgp_results
+      changed_when: false
+
+    - name: Assert BGP session is Established
+      ansible.builtin.assert:
+        that:
+          # FRR shows time (e.g. "00:01:00") in Up/Down when established; "never" means not up
+          # VyOS/FRR may also print "Established"; SR Linux is checked separately
+          - >
+            'Established' in item.stdout or 'established' in item.stdout
+            or ('00:' in item.stdout and 'never' not in item.stdout)
+        fail_msg: >
+          {{ item.item }}: No BGP session in Established state.
+          Output: {{ item.stdout | truncate(200) }}
+        success_msg: "{{ item.item }}: BGP Established ✓"
+      loop: "{{ bgp_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # ------------------------------------------------------------------
+    # Routes — r1 loopback must be reachable from r2 and r4
+    # ------------------------------------------------------------------
+    - name: Get routing table from FRR nodes
+      ansible.builtin.command:
+        cmd: "docker exec {{ item }} vtysh -c 'show ip route'"
+      loop: "{{ frr_nodes }}"
+      register: route_results
+      changed_when: false
+
+    - name: Assert r1 loopback (10.0.0.1) is in route table
+      ansible.builtin.assert:
+        that:
+          - "'10.0.0.1' in item.stdout"
+        fail_msg: >
+          {{ item.item }}: Route to r1 loopback 10.0.0.1/32 is missing.
+          Routing may not have converged yet.
+        success_msg: "{{ item.item }}: Route 10.0.0.1/32 present ✓"
+      loop: "{{ route_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+- name: Verify routing on SR Linux (r1)
+  hosts: nokia_srlinux
+  gather_facts: false
+
+  tasks:
+    # ------------------------------------------------------------------
+    # OSPF — SR Linux via JSON-RPC
+    # ------------------------------------------------------------------
+    - name: Get OSPF neighbor state from SR Linux
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}/jsonrpc"
+        method: POST
+        validate_certs: false
+        user: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          id: 1
+          method: "cli"
+          params:
+            commands:
+              - "show network-instance default protocols ospf instance main neighbor"
+        status_code: 200
+      register: r1_ospf
+
+    - name: Assert SR Linux OSPF neighbor is Full
+      ansible.builtin.assert:
+        that:
+          - "'full' in (r1_ospf.json.result[0] | string | lower)"
+        fail_msg: "r1: No OSPF neighbor in Full state. Output: {{ r1_ospf.json.result[0] | truncate(300) }}"
+        success_msg: "r1: OSPF Full ✓"
+
+    # ------------------------------------------------------------------
+    # BGP — SR Linux via JSON-RPC
+    # ------------------------------------------------------------------
+    - name: Get BGP neighbor state from SR Linux
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}/jsonrpc"
+        method: POST
+        validate_certs: false
+        user: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          id: 2
+          method: "cli"
+          params:
+            commands:
+              - "show network-instance default protocols bgp neighbor"
+        status_code: 200
+      register: r1_bgp
+
+    - name: Assert SR Linux BGP sessions are Established
+      ansible.builtin.assert:
+        that:
+          - "'established' in (r1_bgp.json.result[0] | lower)"
+        fail_msg: "r1: No BGP session in Established state. Output: {{ r1_bgp.json.result[0] | truncate(300) }}"
+        success_msg: "r1: BGP Established ✓"
+
+    # ------------------------------------------------------------------
+    # Routes — r2 and r3 loopbacks must appear in r1's route table
+    # ------------------------------------------------------------------
+    - name: Get route table from SR Linux
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}/jsonrpc"
+        method: POST
+        validate_certs: false
+        user: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          id: 3
+          method: "cli"
+          params:
+            commands:
+              - "show network-instance default route-table ipv4-unicast summary"
+        status_code: 200
+      register: r1_routes
+
+    - name: Assert r2 loopback (10.0.0.2) is reachable from r1
+      ansible.builtin.assert:
+        that:
+          - "'10.0.0.2' in (r1_routes.json.result[0] | string)"
+        fail_msg: "r1: Route to r2 loopback 10.0.0.2/32 missing"
+        success_msg: "r1: Route 10.0.0.2/32 present ✓"
+
+    - name: Assert r3 loopback (10.0.0.3) is reachable from r1
+      ansible.builtin.assert:
+        that:
+          - "'10.0.0.3' in (r1_routes.json.result[0] | string)"
+        fail_msg: "r1: Route to r3 loopback 10.0.0.3/32 missing"
+        success_msg: "r1: Route 10.0.0.3/32 present ✓"

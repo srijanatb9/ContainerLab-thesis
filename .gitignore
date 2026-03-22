@@ -1,0 +1,27 @@
+# ContainerLab generated
+clab-network-lab/
+
+# Rendered configs (generated at deploy time)
+/tmp/network-lab-configs/
+frr-configs/*.conf
+
+# Nornir log
+nornir.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Ansible
+*.retry
+inventory/clab-inventory.yml
+
+# Editor
+.vscode/
+*.swp
+
+# Credentials
+secrets.env

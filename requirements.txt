@@ -1,0 +1,13 @@
+ansible-core>=2.15
+ansible-pylibssh
+netmiko
+napalm
+napalm-vyos
+nornir>=3.4
+nornir-napalm
+nornir-netmiko
+nornir-utils
+paramiko
+jinja2
+PyYAML
+rich

@@ -1,0 +1,15 @@
+---
+frr:
+  data:
+    vendor: frr
+    nos: frr
+
+vyos:
+  data:
+    vendor: vyos
+    nos: vyos
+
+srlinux:
+  data:
+    vendor: nokia
+    nos: srlinux

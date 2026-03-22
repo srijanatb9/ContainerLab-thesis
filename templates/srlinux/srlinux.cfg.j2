@@ -1,0 +1,25 @@
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address {{ loopback_ip }}/32
+
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address {{ eth1_ip }}/30
+
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address {{ eth2_ip }}/30
+
+set / network-instance default interface ethernet-1/1.0
+set / network-instance default interface ethernet-1/2.0
+set / network-instance default interface system0.0
+
+set / network-instance default protocols ospf instance main admin-state enable
+set / network-instance default protocols ospf instance main router-id {{ loopback_ip }}
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/1.0
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/1.0 interface-type point-to-point
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/2.0
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/2.0 interface-type point-to-point
+
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp router-id {{ loopback_ip }}
+set / network-instance default protocols bgp autonomous-system {{ bgp_asn }}
+set / network-instance default protocols bgp neighbor {{ bgp_peer1_ip }} peer-as {{ bgp_peer1_asn }}
+set / network-instance default protocols bgp neighbor {{ bgp_peer2_ip }} peer-as {{ bgp_peer2_asn }}

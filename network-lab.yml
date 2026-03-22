@@ -1,0 +1,40 @@
+name: network-lab
+
+topology:
+  nodes:
+    # --- Network nodes ---
+    r1:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:latest
+      type: ixr-d2l
+
+    r2:
+      kind: linux
+      image: frrouting/frr:latest
+      binds:
+        - frr-configs/daemons:/etc/frr/daemons
+        - frr-configs/vtysh.conf:/etc/frr/vtysh.conf
+        - /tmp/network-lab-configs/clab-network-lab-r2.conf:/etc/frr/frr.conf
+
+    r3:
+      kind: linux
+      image: ghcr.io/sysoleg/vyos-container
+
+    r4:
+      kind: linux
+      image: frrouting/frr:latest
+      binds:
+        - frr-configs/daemons:/etc/frr/daemons
+        - frr-configs/vtysh.conf:/etc/frr/vtysh.conf
+        - /tmp/network-lab-configs/clab-network-lab-r4.conf:/etc/frr/frr.conf
+
+    r5:
+      kind: linux
+      image: ghcr.io/sysoleg/vyos-container
+
+
+  links:
+    - endpoints: ["r2:eth1", "r1:e1-1"]
+    - endpoints: ["r3:eth1", "r1:e1-2"]
+    - endpoints: ["r2:eth2", "r4:eth1"]
+    - endpoints: ["r3:eth2", "r5:eth1"]

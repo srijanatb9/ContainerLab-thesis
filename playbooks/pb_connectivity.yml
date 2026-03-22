@@ -1,0 +1,37 @@
+---
+- name: Test connectivity to Linux nodes
+  hosts: linux
+  gather_facts: false
+
+  tasks:
+    - name: Check Linux node is reachable
+      ansible.builtin.command: echo "hello from {{ inventory_hostname }}"
+      register: result
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "{{ result.stdout }}"
+
+- name: Test connectivity to SR Linux
+  hosts: nokia_srlinux
+  gather_facts: false
+
+  tasks:
+    - name: Check SR Linux reachability via HTTP API
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}/jsonrpc"
+        method: POST
+        validate_certs: false
+        user: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          id: 1
+          method: "get"
+          params:
+            commands:
+              - path: "/system/information"
+                datastore: "state"
+        status_code: 200

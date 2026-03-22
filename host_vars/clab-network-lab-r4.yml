@@ -1,0 +1,3 @@
+loopback_ip: "10.0.0.4"
+eth1_ip: "10.2.1.2"
+eth1_network: "10.2.1.0"

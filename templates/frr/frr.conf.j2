@@ -1,0 +1,39 @@
+frr version 8.4
+frr defaults traditional
+hostname {{ inventory_hostname }}
+log syslog informational
+no ipv6 forwarding
+!
+interface lo
+ ip address {{ loopback_ip }}/32
+!
+interface eth1
+ ip address {{ eth1_ip }}/30
+ ip ospf mtu-ignore
+ ip ospf network point-to-point
+!
+{% if eth2_ip is defined %}
+interface eth2
+ ip address {{ eth2_ip }}/30
+ ip ospf network point-to-point
+!
+{% endif %}
+router ospf
+ ospf router-id {{ loopback_ip }}
+ network {{ loopback_ip }}/32 area 0
+ network {{ eth1_network }}/30 area 0
+{% if eth2_ip is defined %}
+ network {{ eth2_network }}/30 area 0
+{% endif %}
+!
+{% if bgp_asn is defined %}
+router bgp {{ bgp_asn }}
+ bgp router-id {{ loopback_ip }}
+ neighbor {{ bgp_peer_ip }} remote-as {{ bgp_peer_asn }}
+ !
+ address-family ipv4 unicast
+  network {{ loopback_ip }}/32
+  neighbor {{ bgp_peer_ip }} activate
+ exit-address-family
+!
+{% endif %}
