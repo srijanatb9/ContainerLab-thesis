@@ -1,0 +1,93 @@
+# =============================================================================
+# Network Intent — Single Source of Truth
+# =============================================================================
+# This file defines WHAT the network should look like.
+# Running apply_intent.py reads this file and generates all vendor-specific
+# configs automatically — no manual editing of host_vars or templates needed.
+# =============================================================================
+
+global:
+  ospf_area: "0.0.0.0"
+  domain_name: "network-lab"
+
+nodes:
+  r1:
+    vendor: srlinux
+    loopback_ip: "10.0.0.1/32"
+    router_id: "10.0.0.1"
+    asn: 65000
+    ospf: true
+    bgp: true
+    interfaces:
+      - name: ethernet-1/1
+        ip: "10.1.1.1/30"
+        ospf: true
+      - name: ethernet-1/2
+        ip: "10.1.2.1/30"
+        ospf: true
+    bgp_peers:
+      - peer_ip: "10.1.1.2"
+        peer_asn: 65001
+      - peer_ip: "10.1.2.2"
+        peer_asn: 65002
+
+  r2:
+    vendor: frr
+    loopback_ip: "10.0.0.2/32"
+    router_id: "10.0.0.2"
+    asn: 65001
+    ospf: true
+    bgp: true
+    interfaces:
+      - name: eth1
+        ip: "10.1.1.2/30"
+        ospf: true
+        mtu: 1500              # set lower to match SR Linux IP MTU
+      - name: eth2
+        ip: "10.2.1.1/30"
+        ospf: true
+    bgp_peers:
+      - peer_ip: "10.1.1.1"
+        peer_asn: 65000
+
+  r3:
+    vendor: vyos
+    loopback_ip: "10.0.0.3/32"
+    router_id: "10.0.0.3"
+    asn: 65002
+    ospf: true
+    bgp: true
+    interfaces:
+      - name: eth1
+        ip: "10.1.2.2/30"
+        ospf: true
+      - name: eth2
+        ip: "10.2.2.1/30"
+        ospf: true
+    bgp_peers:
+      - peer_ip: "10.1.2.1"
+        peer_asn: 65000
+
+  r4:
+    vendor: frr
+    loopback_ip: "10.0.0.4/32"
+    router_id: "10.0.0.4"
+    asn: null
+    ospf: true
+    bgp: false
+    interfaces:
+      - name: eth1
+        ip: "10.2.1.2/30"
+        ospf: true
+
+  r5:
+    vendor: vyos
+    loopback_ip: "10.0.0.5/32"
+    router_id: "10.0.0.5"
+    asn: null
+    ospf: true
+    bgp: false
+    interfaces:
+      - name: eth1
+        ip: "10.2.2.2/30"
+        ospf: true

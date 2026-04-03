@@ -1,3 +1,6 @@
-loopback_ip: "10.0.0.5"
-eth1_ip: "10.2.2.2"
-eth1_network: "10.2.2.0"
+eth1_ip: 10.2.2.2
+eth1_network: 10.2.2.0
+eth1_prefix: '30'
+loopback_ip: 10.0.0.5
+ospf_area: 0.0.0.0
+router_id: 10.0.0.5

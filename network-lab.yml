@@ -10,6 +10,7 @@ topology:
 
     r2:
       kind: linux
+
       image: frrouting/frr:latest
       binds:
         - frr-configs/daemons:/etc/frr/daemons

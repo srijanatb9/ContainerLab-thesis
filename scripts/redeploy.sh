@@ -90,7 +90,7 @@ echo "=== Configuring SR Linux via API ==="
 sed -i "s/host = \"[0-9.]*\"/host = \"$R1_IP\"/" scripts/configure_srlinux.py
 
 python3 - << PYEOF
-import requests, json, urllib3, subprocess, re
+import requests, json, urllib3, subprocess, re, os
 urllib3.disable_warnings()
 
 host = "$R1_IP"

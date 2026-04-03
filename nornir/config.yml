@@ -12,5 +12,4 @@ runner:
     num_workers: 5
 
 logging:
-  enabled: true
-  level: WARNING
+  enabled: false
